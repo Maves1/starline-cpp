@@ -28,6 +28,26 @@ namespace
 
         return result.str();
     }
+
+    std::string sha1(const std::string &toHash)
+    {
+        unsigned char hash[EVP_MAX_MD_SIZE];
+        unsigned int length = 0;
+
+        if (EVP_Digest(toHash.data(), toHash.size(), hash, &length,
+                       EVP_sha1(), nullptr) != 1)
+        {
+            throw std::runtime_error("sha1 calculation failed");
+        }
+
+        std::ostringstream result;
+        result << std::hex << std::setfill('0');
+
+        for (unsigned int i = 0; i < length; ++i)
+            result << std::setw(2) << static_cast<int>(hash[i]);
+
+        return result.str();
+    }
 }
 
 namespace starlineapi
@@ -54,24 +74,50 @@ namespace starlineapi
     std::string getAppToken(const std::string &appId, const std::string &appSecret,
                             const std::string &appCode)
     {
-        std::string appToken;
+        const std::string url = "https://id.starline.ru/apiV3/application/getToken/";
 
-        return appToken;
+        const cpr::Parameters params{{"appId", appId}, {"secret", ::md5(appSecret + appCode)}};
+        const cpr::Response r = cpr::Get(cpr::Url{url}, params);
+
+        const auto json = json::parse(r.text);
+        if (json["state"].get<int>() == 1)
+        {
+            const std::string appToken = json["desc"]["token"].get<std::string>();
+            return appToken;
+        }
+
+        return "";
     }
 
     std::string getSLIDUserToken(const std::string &appToken,
                                  const std::string &login,
                                  const std::string &password)
     {
-        std::string slidUserToken;
+        const std::string url = "https://id.starline.ru/apiV3/user/login/";
 
-        return slidUserToken;
+        const cpr::Parameters params{{"token", appToken}};
+        const cpr::Payload payload{{"login", login}, {"pass", ::sha1(password)}};
+
+        const cpr::Response r = cpr::Post(cpr::Url{url}, params, payload);
+        const auto json = json::parse(r.text);
+        if (json["state"].get<int>() == 1)
+        {
+            const std::string slidUserToken = json["desc"]["user_token"].get<std::string>();
+            return slidUserToken;
+        }
+
+        return "";
     }
 
     std::string getSLNETToken(const std::string &slidToken)
     {
-        std::string slnetToken;
+        const std::string url = "https://developer.starline.ru/json/v2/auth.slid";
 
+        const cpr::Payload payload{{"slid_token", slidToken}};
+
+        cpr::Response r = cpr::Post(cpr::Url{url}, payload);
+
+        const std::string slnetToken = r.cookies["slnet"].GetValue();
         return slnetToken;
     }
 
@@ -79,11 +125,9 @@ namespace starlineapi
                      const std::string &login, const std::string &password)
     {
         const std::string appCode = getAppCode(appId, appSecret);
-        // const std::string appToken = getAppToken(appId, appSecret, appCode);
-        // const std::string slidUserToken = getSLIDUserToken(appToken, login, password);
-        // const std::string slnetToken = getSLNETToken(slidUserToken);
-
-        std::cout << "appCode: " << appCode << "\n";
+        const std::string appToken = getAppToken(appId, appSecret, appCode);
+        const std::string slidUserToken = getSLIDUserToken(appToken, login, password);
+        const std::string slnetToken = getSLNETToken(slidUserToken);
 
         return appCode;
     }
