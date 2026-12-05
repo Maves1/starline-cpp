@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 
 # deps
 
+find_package(OpenSSL REQUIRED)
+
 include(FetchContent)
 
 FetchContent_Declare(cpr GIT_REPOSITORY https://github.com/libcpr/cpr.git
@@ -18,7 +20,7 @@ FetchContent_MakeAvailable(cpr json)
 
 # lib
 add_library(starlineapi starline_api.cpp)
-target_link_libraries(starlineapi PRIVATE cpr::cpr nlohmann_json::nlohmann_json)
+target_link_libraries(starlineapi PRIVATE cpr::cpr nlohmann_json::nlohmann_json OpenSSL::Crypto)
 
 # executable
 add_executable(api-test main.cpp)
