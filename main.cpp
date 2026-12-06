@@ -1,11 +1,23 @@
+#include <cstdlib>
+
 #include "starline_api.h"
+
+std::string getEnv(const std::string &name)
+{
+    const char *value = std::getenv(name.c_str());
+
+    if (!value)
+        throw std::runtime_error("Missing environment variable: " + name);
+
+    return value;
+}
 
 int main(int argc, char **argv)
 {
-    const std::string login{argv[1]};
-    const std::string password{argv[2]};
-    const std::string appId{argv[3]};
-    const std::string appSecret{argv[4]};
+    const std::string login = getEnv("SL_LOGIN");
+    const std::string password = getEnv("SL_PASSWORD");
+    const std::string appId = getEnv("SL_APP_ID");
+    const std::string appSecret = getEnv("SL_APP_SECRET");
 
     const std::string slnetToken = starlineapi::auth(appId, appSecret, login, password);
 
