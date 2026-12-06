@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 
     const std::string slnetToken = starlineapi::auth(appId, appSecret, login, password);
 
-    // std::cout << "slnetToken: " << slnetToken << "\n";
+    std::cout << "slnetToken: " << slnetToken << "\n";
 
     return 0;
 }

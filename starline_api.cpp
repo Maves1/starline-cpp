@@ -113,12 +113,27 @@ namespace starlineapi
     {
         const std::string url = "https://developer.starline.ru/json/v2/auth.slid";
 
-        const cpr::Payload payload{{"slid_token", slidToken}};
+        const json payload{{"slid_token", slidToken}};
 
-        cpr::Response r = cpr::Post(cpr::Url{url}, payload);
+        cpr::Response r = cpr::Post(cpr::Url{url}, cpr::Header{{"Content-Type", "application/json"}}, cpr::Body{payload.dump()});
 
-        const std::string slnetToken = r.cookies["slnet"].GetValue();
-        return slnetToken;
+        if (r.status_code != 200)
+        {
+            std::cerr << "status_code: " << r.status_code << "\n";
+            return "";
+        }
+
+        const std::string slnetCookieName = "slnet";
+        for (const cpr::Cookie &cookie : r.cookies)
+        {
+            if (cookie.GetName() == slnetCookieName)
+            {
+                return cookie.GetValue();
+            }
+        }
+
+        std::cerr << "error: no slnet cookie\n";
+        return "";
     }
 
     std::string auth(const std::string &appId, const std::string &appSecret,
