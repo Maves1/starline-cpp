@@ -19,9 +19,10 @@ FetchContent_Declare(json
 FetchContent_MakeAvailable(cpr json)
 
 # lib
-add_library(starlineapi starline_api.cpp)
+add_library(starlineapi src/starline_api.cpp)
 target_link_libraries(starlineapi PRIVATE cpr::cpr nlohmann_json::nlohmann_json OpenSSL::Crypto)
+target_include_directories(starlineapi PUBLIC include)
 
 # executable
-add_executable(api-test main.cpp)
+add_executable(api-test tests/main.cpp)
 target_link_libraries(api-test PRIVATE starlineapi)

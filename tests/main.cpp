@@ -1,6 +1,6 @@
 #include <cstdlib>
 
-#include "starline_api.h"
+#include <starline-cpp/starline_api.h>
 
 std::string getEnv(const std::string &name)
 {
